@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { ArrowRight, FileUp, SquareParking } from "@lucide/vue";
+import { ArrowRight, FileUp } from "@lucide/vue";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
+import AppLogo from "../components/AppLogo.vue";
 import CatalogList from "../components/CatalogList.vue";
 import FilePicker from "../components/FilePicker.vue";
 import { openLocalFile } from "../localFiles";
@@ -14,7 +15,7 @@ const url = ref("");
 <template>
 	<main class="mx-auto grid min-h-dvh max-w-xl content-center gap-6 px-5 py-10">
 		<header class="grid gap-2">
-			<h1 class="flex items-center gap-3 text-3xl font-semibold tracking-tight"><SquareParking class="size-8 text-accent" />Parquet Lot</h1>
+			<h1 class="flex items-center gap-3 text-3xl font-bold tracking-tight"><AppLogo class="size-12" />Parquet Lot</h1>
 			<p class="text-muted">
 				Pick a dataset or open your own GeoParquet file, then narrow down its
 				entries with facets. Everything runs in your browser; local files are

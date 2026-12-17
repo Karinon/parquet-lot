@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SquareParking } from "@lucide/vue";
+import AppLogo from "./AppLogo.vue";
 </script>
 
 <!-- Header of every page below the start page; its corner leads back there. -->
@@ -11,9 +11,9 @@ import { SquareParking } from "@lucide/vue";
 			<RouterLink
 				:to="{ name: 'start' }"
 				title="Back to the start page"
-				class="-mx-2 -my-1 flex items-center gap-2 rounded-md px-2 py-1 font-semibold whitespace-nowrap text-accent hover:bg-hover"
+				class="-mx-2 -my-1 flex items-center gap-2.5 rounded-md px-2 py-1 text-lg font-bold tracking-tight whitespace-nowrap text-ink hover:bg-hover"
 			>
-				<SquareParking class="size-5" />
+				<AppLogo class="size-8" />
 				Parquet Lot
 			</RouterLink>
 			<slot />
