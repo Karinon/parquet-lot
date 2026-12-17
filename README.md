@@ -1,5 +1,9 @@
 # Parquet Lot
 
+[![CI](https://github.com/Karinon/parquet-lot/actions/workflows/ci.yml/badge.svg)](https://github.com/Karinon/parquet-lot/actions/workflows/ci.yml)
+
+**Try it: <https://karinon.github.io/parquet-lot/>**
+
 Opens GeoParquet files in the web browser and presents their entries as a faceted search.
 There is no server: [DuckDB-WASM](https://duckdb.org/docs/stable/clients/wasm/overview) runs all queries in the browser.
 
@@ -82,6 +86,9 @@ according to the statistics in the file's footer.
 | `npm run dev`                     | Start the development server    |
 | `npm run build`                   | Type-check and build to `dist/` |
 | `npm run lint` / `npm run format` | Check / fix with Biome          |
+
+Every push and pull request is linted and built on GitHub. Pushes to `main` are then published to
+GitHub Pages.
 
 See `vendor/README.md` before upgrading `@duckdb/duckdb-wasm`.
 
