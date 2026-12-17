@@ -185,7 +185,12 @@ async function describe(
 	const counts = await query(
 		`SELECT num_rows AS row_count FROM parquet_file_metadata(${file})`,
 	);
-	const { schema } = await query(`SELECT * FROM ${source} LIMIT 0`);
+	// DuckDB fails to hand out geometries in its default coordinate system.
+	const others =
+		geometries.length > 0
+			? `* EXCLUDE (${geometries.map(quoteIdentifier).join(", ")})`
+			: "*";
+	const { schema } = await query(`SELECT ${others} FROM ${source} LIMIT 0`);
 	const ignored = new Set([
 		"file_row_number",
 		...geometries,
