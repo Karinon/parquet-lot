@@ -3,7 +3,7 @@ import { ChevronRight, Download } from "@lucide/vue";
 import { computed } from "vue";
 import { type Filter, isEmptyFilter } from "../dataset/filters";
 import type { Facet } from "../dataset/useFacetedSearch";
-import { formatBytes } from "../format";
+import { formatBytes, formatCount } from "../format";
 import FacetRange from "./FacetRange.vue";
 import FacetValues from "./FacetValues.vue";
 import KindIcon from "./KindIcon.vue";
@@ -25,6 +25,12 @@ const emit = defineEmits<{
 const NOTABLE_DOWNLOAD = 1_000_000;
 
 const active = computed(() => props.filter && !isEmptyFilter(props.filter));
+/** Number of different values; unknown for a closed facet that is outdated. */
+const valueCount = computed(() => {
+	const { column, open, loaded, loading, valueCount } = props.facet;
+	if (column.range || !loaded || (loading && !open)) return null;
+	return `${formatCount(valueCount)} ${valueCount === 1 ? "value" : "values"}`;
+});
 const download = computed(() => {
 	const { open, loaded, column } = props.facet;
 	return props.remote && !open && !loaded && column.bytes >= NOTABLE_DOWNLOAD
@@ -46,6 +52,12 @@ const download = computed(() => {
 <KindIcon :kind="facet.column.kind" class="size-4" />
 				<span class="min-w-0 flex-1 break-words">{{ facet.column.id }}</span>
 				<span v-if="download" class="flex items-center gap-1 text-xs font-normal text-muted" :title="`Opening this loads ${download}`"><Download class="size-3.5" />{{ download }}</span>
+				<span
+					v-if="valueCount"
+					class="text-xs font-normal whitespace-nowrap text-muted tabular-nums"
+				>
+					{{ valueCount }}
+				</span>
 				<span v-if="active" class="size-2 rounded-full bg-accent">
 					<span class="sr-only">(filter active)</span>
 				</span>

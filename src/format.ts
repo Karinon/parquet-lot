@@ -12,3 +12,12 @@ export function formatBytes(bytes: number): string {
 	}
 	return `${value.toFixed(unit < 2 ? 0 : 1)} ${units[unit]}`;
 }
+
+/** Percentage of a share between 0 and 1. */
+export function formatShare(share: number): string {
+	if (share > 0 && share < 0.001) return "less than 0.1%";
+	return share.toLocaleString("en", {
+		style: "percent",
+		maximumFractionDigits: 1,
+	});
+}

@@ -3,7 +3,7 @@ import { Plus } from "@lucide/vue";
 import { computed } from "vue";
 import type { ValuesFilter } from "../dataset/filters";
 import type { Facet } from "../dataset/useFacetedSearch";
-import { formatCount } from "../format";
+import { formatCount, formatShare } from "../format";
 
 const props = defineProps<{
 	facet: Facet;
@@ -26,6 +26,12 @@ const searchable = computed(
 const hiddenCount = computed(
 	() => props.facet.valueCount - props.facet.values.length,
 );
+
+/** Lists can contain a value several times, hence the limit. */
+function share(count: number): number {
+	const { entryCount } = props.facet;
+	return entryCount > 0 ? Math.min(1, count / entryCount) : 0;
+}
 
 function toggle(value: string | null) {
 	emit("filter", {
@@ -50,8 +56,14 @@ function toggle(value: string | null) {
 	<ul class="max-h-96 overflow-y-auto">
 		<li v-for="item in facet.values" :key="String(item.value)">
 			<label
-				class="flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-hover"
+				class="relative isolate flex cursor-pointer items-start gap-2 rounded-md px-1 py-1 text-sm hover:bg-hover"
+				:title="`${formatShare(share(item.count))} of the entries`"
 			>
+				<span
+					v-if="item.count > 0"
+					class="absolute inset-y-px left-0 -z-10 min-w-0.5 rounded-sm bg-accent/12"
+					:style="{ width: `${share(item.count) * 100}%` }"
+				/>
 				<input
 					type="checkbox"
 					class="mt-0.5 size-4 shrink-0 accent-accent"

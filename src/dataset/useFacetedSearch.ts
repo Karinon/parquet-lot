@@ -43,6 +43,8 @@ export interface Facet {
 	values: FacetValue[];
 	/** Number of distinct values matching the facet's own search. */
 	valueCount: number;
+	/** Number of entries the values were counted in. */
+	entryCount: number;
 	limit: number;
 	search: string;
 	/** Smallest and largest value of a range facet. */
@@ -92,6 +94,7 @@ export function useFacetedSearch(
 			loaded: false,
 			values: [],
 			valueCount: 0,
+			entryCount: 0,
 			limit: INITIAL_FACET_VALUES,
 			search: "",
 			extent: null,
@@ -273,7 +276,8 @@ export function useFacetedSearch(
 			"value",
 		];
 		const table = await dataset.query(
-			`SELECT value, count(*) AS count, count(*) OVER () AS value_count
+			`SELECT value, count(*) AS count, count(*) OVER () AS value_count,
+				(SELECT count(*) FROM ${currentSource()} ${where}) AS entry_count
 			FROM (SELECT ${value} AS value FROM ${currentSource()} ${where}) ${searchWhere}
 			GROUP BY value ORDER BY ${order.join(", ")}
 			LIMIT ${Math.max(facet.limit, selected.length)}`,
@@ -291,6 +295,7 @@ export function useFacetedSearch(
 		return () => {
 			facet.values = values;
 			facet.valueCount = Number(rows[0]?.value_count ?? 0);
+			facet.entryCount = Number(rows[0]?.entry_count ?? 0);
 			facet.loading = false;
 			facet.loaded = true;
 		};
