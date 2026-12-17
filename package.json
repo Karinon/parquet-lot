@@ -1,0 +1,38 @@
+{
+	"name": "parquet-lot",
+	"private": true,
+	"version": "0.1.0",
+	"description": "Browse GeoParquet files in the web browser as a faceted search, without a server",
+	"author": "Andrej Fast",
+	"license": "MIT",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Karinon/parquet-lot.git"
+	},
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vue-tsc --noEmit && vite build",
+		"preview": "vite preview",
+		"typecheck": "vue-tsc --noEmit",
+		"lint": "biome check .",
+		"format": "biome check --write ."
+	},
+	"dependencies": {
+		"@duckdb/duckdb-wasm": "1.33.1-dev57.0",
+		"@lucide/vue": "^1.94.0",
+		"apache-arrow": "^17.0.0",
+		"vue": "^3.5.47",
+		"vue-router": "^5.7.2"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.11",
+		"@tailwindcss/vite": "^4.3.5",
+		"@types/node": "^26.6.12",
+		"@vitejs/plugin-vue": "^6.1.1",
+		"tailwindcss": "^4.3.5",
+		"typescript": "^6.0.3",
+		"vite": "^8.4.4",
+		"vue-tsc": "^3.4.2"
+	}
+}
