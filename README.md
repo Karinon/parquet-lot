@@ -85,7 +85,8 @@ them in [Gridlook](https://gridlook.pages.dev/). `file://` addresses get none, b
 open them. The rules are in `src/gridlook.ts`.
 
 Entries with fewer than 10 such addresses show the buttons right away; the others show how many there
-are. In the details, a button also appears on a closed branch that contains exactly one address. The
+are. What the file names of an entry have in common is shown once, and the buttons only show the rest.
+In the details, a button also appears on a closed branch that contains exactly one address. The
 addresses are only loaded for the entries on screen, and only from columns that can contain any
 according to the statistics in the file's footer.
 

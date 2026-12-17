@@ -2,8 +2,13 @@
 import { Earth, ExternalLink } from "@lucide/vue";
 import { computed } from "vue";
 
-/** The name tells several links apart; leave it out where that is clear. */
-const props = defineProps<{ href: string; name?: string }>();
+const props = defineProps<{
+	href: string;
+	/** Tells several links apart; leave it out where that is clear. */
+	name?: string;
+	/** Shown instead of the full name. */
+	label?: string;
+}>();
 
 const description = computed(() =>
 	props.name ? `Open ${props.name} in Gridlook` : "Open in Gridlook",
@@ -21,7 +26,7 @@ const description = computed(() =>
 	>
 		<Earth class="size-3.5 shrink-0" />
 		<span class="min-w-0" :class="name ? 'break-all' : 'whitespace-nowrap'">{{
-			name ?? "Gridlook"
+			label ?? name ?? "Gridlook"
 		}}</span>
 		<ExternalLink class="size-3 shrink-0" />
 	</a>

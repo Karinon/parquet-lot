@@ -23,6 +23,7 @@ export function gridlookLink(text: string): string | null {
 export interface DataLink {
 	/** File name, or the path inside a Zarr store starting with its name. */
 	name: string;
+	url: string;
 	href: string;
 }
 
@@ -32,7 +33,7 @@ export function findDataLinks(value: Value): DataLink[] {
 	const visit = (item: Value) => {
 		if (typeof item === "string") {
 			const href = gridlookLink(item);
-			if (href) links.set(href, { name: dataName(item), href });
+			if (href) links.set(href, { name: dataName(item), url: item, href });
 		} else if (isNested(item)) {
 			for (const child of Object.values(item)) visit(child);
 		}

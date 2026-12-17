@@ -3,7 +3,9 @@ import { Earth } from "@lucide/vue";
 import { computed, onBeforeUnmount, onMounted, useTemplateRef } from "vue";
 import type { GridlookLinks } from "../dataset/useGridlookLinks";
 import { formatCount } from "../format";
+import { findNamePattern } from "../namePattern";
 import GridlookLink from "./GridlookLink.vue";
+import GridlookName from "./GridlookName.vue";
 
 const props = defineProps<{
 	rowNumber: number;
@@ -17,6 +19,14 @@ const TOO_MANY_LINKS = 10;
 
 const root = useTemplateRef("root");
 const found = computed(() => props.links.get(props.rowNumber));
+const shared = computed(() => {
+	if (!Array.isArray(found.value)) return null;
+	const names = found.value.map((link) => link.name);
+	// Files with the same name differ in their folder or server.
+	return new Set(names).size === names.length
+		? findNamePattern(names)
+		: findNamePattern(found.value.map((link) => link.url));
+});
 
 onMounted(() => {
 	if (root.value) props.links.observe(root.value, props.rowNumber);
@@ -30,14 +40,14 @@ onBeforeUnmount(() => {
 	<!-- Always present, because its position decides when the links are loaded. -->
 	<div ref="root" class="text-xs text-muted">
 		<p v-if="found === 'failed'" class="mt-3">
-			The Gridlook links could not be loaded.
+			The <GridlookName /> links could not be loaded.
 		</p>
 		<p
 			v-else-if="found && found.length >= TOO_MANY_LINKS"
 			class="mt-3 flex flex-wrap items-center gap-x-1.5"
 		>
 			<Earth class="size-3.5 shrink-0" />
-			{{ formatCount(found.length) }} files for Gridlook, too many to list here.
+			<span>{{ formatCount(found.length) }} files for <GridlookName />, too many to list here.</span>
 			<button
 				v-if="!detailsOpen"
 				type="button"
@@ -48,10 +58,13 @@ onBeforeUnmount(() => {
 			</button>
 		</p>
 		<template v-else-if="found && found.length > 0">
-			<p class="mt-3">Open in Gridlook</p>
+			<p class="mt-3 break-words">
+				Open in <GridlookName />{{ " " }}
+				<span v-if="shared" class="ml-1 break-all text-ink">{{ shared.pattern }}</span>
+			</p>
 			<ul class="mt-1 flex flex-wrap gap-1.5">
-				<li v-for="link in found" :key="link.href" class="max-w-full">
-					<GridlookLink :href="link.href" :name="link.name" />
+				<li v-for="(link, index) in found" :key="link.href" class="max-w-full">
+					<GridlookLink :href="link.href" :name="link.name" :label="shared?.differences[index]" />
 				</li>
 			</ul>
 		</template>
