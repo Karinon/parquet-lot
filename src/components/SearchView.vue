@@ -23,7 +23,8 @@ const search = useFacetedSearch(props.dataset, selection);
 const links = useGridlookLinks(props.dataset);
 const exporter = useExport(props.dataset);
 const exportShown = ref(false);
-const { pageCount, total, entries, entriesLoading, error, facets } = search;
+const { pageCount, total, entries, entryBefore, entriesLoading, error, facets } =
+	search;
 
 const TYPING_PAUSE = 350;
 /** Searching a remote file starts on request if it loads more than this. */
@@ -52,6 +53,12 @@ function onTyping() {
 	clearTimeout(typingTimer);
 	if (searchOnRequest && textInput.value) return;
 	typingTimer = window.setTimeout(applyText, TYPING_PAUSE);
+}
+
+/** Changes how the page looks, so it stays and "back" skips this. */
+function toggleChanges() {
+	const { page, showChanges } = selection.value;
+	control.select({ page, showChanges: !showChanges }, { replace: true });
 }
 
 onUnmounted(() => clearTimeout(typingTimer));
@@ -143,6 +150,15 @@ watch(
 					{{ formatCount(total) }} {{ total === 1 ? "entry" : "entries" }}
 				</p>
 				<div class="flex flex-wrap items-center gap-3">
+					<label class="flex cursor-pointer items-center gap-2 text-sm">
+						<input
+							type="checkbox"
+							class="size-4 accent-accent"
+							:checked="selection.showChanges"
+							@change="toggleChanges"
+						/>
+						Highlight changes from row above
+					</label>
 					<SortControl
 						:sorting="selection.sorting"
 						:columns="search.sortColumns"
@@ -185,8 +201,8 @@ watch(
 				:class="{ 'opacity-50': entriesLoading }"
 				:aria-busy="entriesLoading"
 			>
-				<li v-for="entry in entries" :key="entry.rowNumber" class="min-w-0">
-					<EntryCard :entry="entry" :dataset="dataset" :control="control" :links="links" />
+				<li v-for="(entry, index) in entries" :key="entry.rowNumber" class="min-w-0">
+					<EntryCard :entry="entry" :dataset="dataset" :control="control" :links="links" :previous="selection.showChanges ? (entries[index - 1] ?? entryBefore) : undefined" />
 				</li>
 			</ol>
 			<p

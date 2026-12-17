@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ChevronDown } from "@lucide/vue";
-import { ref, shallowRef } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import type { Dataset } from "../dataset/dataset";
 import { explainError } from "../dataset/errors";
 import type { Entry } from "../dataset/useFacetedSearch";
@@ -8,6 +8,7 @@ import type { GridlookLinks } from "../dataset/useGridlookLinks";
 import type { SelectionControl } from "../dataset/useSelection";
 import { formatValue, type Value } from "../dataset/values";
 import { formatCount } from "../format";
+import { findTextChanges, type TextPart } from "../textChanges";
 import EntryLinks from "./EntryLinks.vue";
 import FieldValue from "./FieldValue.vue";
 import ValueTree from "./ValueTree.vue";
@@ -17,7 +18,33 @@ const props = defineProps<{
 	dataset: Dataset;
 	control: SelectionControl;
 	links: GridlookLinks;
+	/** Entry to compare with; what differs from it is highlighted. */
+	previous?: Entry;
 }>();
+
+const title = computed((): TextPart[] => {
+	const { entry, previous } = props;
+	const text = formatValue(entry.title);
+	if (text === "") {
+		const number = formatCount(entry.rowNumber + 1);
+		return [{ text: `Row ${number}`, changed: false }];
+	}
+	return previous
+		? findTextChanges(text, formatValue(previous.title))
+		: [{ text, changed: false }];
+});
+
+/** Fields with a value, and those that lost the one they had before. */
+const fields = computed(() =>
+	props.entry.fields
+		.map((field, index) => {
+			const text = formatValue(field.value);
+			const before = props.previous?.fields[index];
+			const changed = before && formatValue(before.value) !== text;
+			return { ...field, changed, shown: text !== "" || changed };
+		})
+		.filter((field) => field.shown),
+);
 
 const open = ref(false);
 const details = shallowRef<Value>(null);
@@ -39,9 +66,10 @@ async function toggle() {
 	<article class="rounded-xl border border-line bg-surface px-5 py-4">
 		<div class="flex items-start justify-between gap-4">
 			<h3 class="min-w-0 font-medium break-words">
-				{{
-					formatValue(entry.title) || `Row ${formatCount(entry.rowNumber + 1)}`
-				}}
+				<template v-for="(part, index) in title" :key="index">
+					<mark v-if="part.changed" class="rounded-sm bg-changed text-inherit">{{ part.text }}</mark>
+					<template v-else>{{ part.text }}</template>
+				</template>
 			</h3>
 			<button
 				type="button"
@@ -55,7 +83,12 @@ async function toggle() {
 		<dl
 			class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-2 text-sm"
 		>
-			<div v-for="field in entry.fields" :key="field.column.id" class="min-w-0">
+			<div
+				v-for="field in fields"
+				:key="field.column.id"
+				class="min-w-0"
+				:class="{ '-mx-1.5 -my-0.5 rounded-md bg-changed px-1.5 py-0.5': field.changed }"
+			>
 				<dt class="truncate text-xs text-muted" :title="field.column.id">
 					{{ field.column.id }}
 				</dt>
@@ -65,6 +98,7 @@ async function toggle() {
 						:value="field.value"
 						:control="control"
 					/>
+					<span v-if="field.changed" class="sr-only">(changed)</span>
 				</dd>
 			</div>
 		</dl>

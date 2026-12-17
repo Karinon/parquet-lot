@@ -51,6 +51,7 @@ browser's back and forward buttons work.
 | `f.<column>` | Filter. Choices repeat the parameter; without `=`, it means "no value". Ranges are `min..max` |
 | `sort`       | Column to sort by, with a leading `-` for descending order                                    |
 | `page`       | Page of the results                                                                           |
+| `changes`    | Present if changes from the row above are highlighted                                         |
 
 Routes are behind the `#`, so static web spaces need no special configuration.
 

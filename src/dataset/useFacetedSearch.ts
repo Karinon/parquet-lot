@@ -54,7 +54,7 @@ export interface Facet {
 export interface Entry {
 	rowNumber: number;
 	title: Value;
-	/** Choices come as text, exactly as they appear in their facet. */
+	/** Including empty ones. Choices come as text, exactly as in their facet. */
 	fields: { column: Column; value: Value }[];
 }
 
@@ -81,6 +81,8 @@ export function useFacetedSearch(
 
 	const total = ref(dataset.rowCount);
 	const entries = shallowRef<Entry[]>([]);
+	/** The last entry of the page before. */
+	const entryBefore = shallowRef<Entry>();
 	const entriesLoading = ref(true);
 	const error = ref<string | null>(null);
 	let initialDownload = 0;
@@ -214,6 +216,7 @@ export function useFacetedSearch(
 			filterConditions(columns, selection.value.filters),
 		);
 		const { sorting, page } = selection.value;
+		const before = page > 1 ? 1 : 0;
 		const sortColumn = sortColumns.find(({ id }) => id === sorting.column);
 		const order = sortColumn
 			? `ORDER BY ${sortColumn.expression} ${sorting.descending ? "DESC" : "ASC"} NULLS LAST, file_row_number`
@@ -226,7 +229,7 @@ export function useFacetedSearch(
 		const table = await dataset.query(
 			`SELECT ${["file_row_number AS entry_row", `${title} AS entry_title`, ...fields].join(", ")}
 			FROM ${currentSource()} ${where} ${order}
-			LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`,
+			LIMIT ${PAGE_SIZE + before} OFFSET ${(page - 1) * PAGE_SIZE - before}`,
 		);
 		const types = new Map(
 			table.schema.fields.map((field) => [field.name, field.type]),
@@ -239,13 +242,15 @@ export function useFacetedSearch(
 			return {
 				rowNumber: Number(row.entry_row),
 				title: read("entry_title"),
-				fields: entryColumns
-					.map((column, index) => ({ column, value: read(`field_${index}`) }))
-					.filter(({ value }) => formatValue(value) !== ""),
+				fields: entryColumns.map((column, index) => ({
+					column,
+					value: read(`field_${index}`),
+				})),
 			};
 		});
 		return () => {
-			entries.value = loaded;
+			entryBefore.value = before ? loaded[0] : undefined;
+			entries.value = loaded.slice(before);
 			entriesLoading.value = false;
 		};
 	}
@@ -359,6 +364,7 @@ export function useFacetedSearch(
 		pageCount,
 		total,
 		entries,
+		entryBefore,
 		entriesLoading,
 		error,
 		facets,

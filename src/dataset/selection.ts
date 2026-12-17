@@ -9,6 +9,8 @@ export interface Selection {
 	filters: Filters;
 	sorting: Sorting;
 	page: number;
+	/** Whether to highlight what differs from the entry before. */
+	showChanges: boolean;
 }
 
 export interface Sorting {
@@ -38,11 +40,12 @@ export function parseSelection(
 		filters,
 		sorting: parseSorting(first(query.sort), columns),
 		page: Math.max(1, Number.parseInt(first(query.page), 10) || 1),
+		showChanges: query.changes !== undefined,
 	};
 }
 
 export function selectionToQuery(selection: Selection): LocationQueryRaw {
-	const { text, filters, sorting, page } = selection;
+	const { text, filters, sorting, page, showChanges } = selection;
 	const query: LocationQueryRaw = {};
 	if (text) query.q = text;
 	for (const [id, filter] of Object.entries(filters)) {
@@ -57,6 +60,7 @@ export function selectionToQuery(selection: Selection): LocationQueryRaw {
 		query.sort = (sorting.descending ? "-" : "") + sorting.column;
 	}
 	if (page > 1) query.page = String(page);
+	if (showChanges) query.changes = null;
 	return query;
 }
 

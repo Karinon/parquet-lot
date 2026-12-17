@@ -17,7 +17,8 @@ const items = computed(() => {
 	const filter = control.selection.value.filters[column.id];
 	const values = Array.isArray(value) ? [...new Set(value)] : [value];
 	return values.map((item) => {
-		const text = formatValue(item) || "no value";
+		const text =
+			formatValue(item) || (item === null ? "no value" : "empty text");
 		const selected = isSelected(column, filter, item);
 		const next = toggleValue(column, filter, item);
 		return {
@@ -31,6 +32,7 @@ const items = computed(() => {
 </script>
 
 <template>
+	<span v-if="items.length === 0" class="text-muted">empty list</span>
 	<template v-for="(item, index) in items" :key="index">
 		<template v-if="index > 0">, </template>
 		<RouterLink

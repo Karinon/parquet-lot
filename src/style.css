@@ -11,6 +11,7 @@
 	--color-accent-soft: var(--accent-soft);
 	--color-on-accent: var(--on-accent);
 	--color-danger: var(--danger);
+	--color-changed: var(--changed);
 }
 
 :root {
@@ -24,6 +25,7 @@
 	--accent-soft: oklch(94% 0.03 230);
 	--on-accent: oklch(100% 0 0);
 	--danger: oklch(50% 0.18 25);
+	--changed: oklch(94% 0.075 95);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -38,6 +40,7 @@
 		--accent-soft: oklch(32% 0.045 235);
 		--on-accent: oklch(20% 0.03 240);
 		--danger: oklch(74% 0.14 25);
+		--changed: oklch(36% 0.06 90);
 	}
 }
 
