@@ -18,11 +18,13 @@ export interface Engine {
 	announceRemoteFile(file: RemoteFile): void;
 	/** Called with the size of every piece downloaded from a remote file. */
 	onTransfer: (bytes: number) => void;
+	/** Ends the worker at once, whatever it is doing. */
+	stop(): void;
 }
 
 let engine: Promise<Engine> | undefined;
 
-/** Starts DuckDB on first use and returns the same instance afterwards. */
+/** Starts the shared DuckDB on first use, and returns the same one afterwards. */
 export function getEngine(): Promise<Engine> {
 	engine ??= startEngine().catch((error) => {
 		engine = undefined;
@@ -31,7 +33,8 @@ export function getEngine(): Promise<Engine> {
 	return engine;
 }
 
-async function startEngine(): Promise<Engine> {
+/** Starts another DuckDB in a worker of its own. */
+export async function startEngine(): Promise<Engine> {
 	const [engineBinary, parquetExtension] = await Promise.all([
 		unpack(engineData),
 		unpack(parquetData),
@@ -85,6 +88,7 @@ async function startEngine(): Promise<Engine> {
 		announceRemoteFile: (file) =>
 			send({ forPrelude: true, type: "remoteFile", file }),
 		onTransfer: () => {},
+		stop: () => worker.terminate(),
 	};
 	transfers.port1.onmessage = (event: MessageEvent<number>) =>
 		result.onTransfer(event.data);

@@ -19,6 +19,7 @@ import { toValue, type Value } from "./values";
 
 export interface Dataset extends Description {
 	name: string;
+	file: Blob | RemoteFile;
 	size: number;
 	/** Bytes fetched so far if the file is read in pieces, otherwise `null`. */
 	loaded: Ref<number> | null;
@@ -124,6 +125,7 @@ export async function openDataset(
 		return {
 			...description,
 			name,
+			file,
 			size: file.size,
 			loaded,
 			get source() {

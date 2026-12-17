@@ -1,6 +1,6 @@
 import type { Column } from "./columns";
 import type { Filter, Filters } from "./filters";
-import { isNumber } from "./selection";
+import { isNumber, type Selection } from "./selection";
 
 export function quoteIdentifier(name: string): string {
 	return `"${name.replaceAll('"', '""')}"`;
@@ -89,15 +89,27 @@ function dayStart(column: Column, day: string, offsetDays = 0): string {
 	return column.kind === "timestamp" ? `${date}::TIMESTAMP` : date;
 }
 
+/** Conditions for everything that is selected. */
+export function selectionConditions(
+	columns: Column[],
+	{ text, filters }: Selection,
+): string[] {
+	return [
+		...filterConditions(columns, filters),
+		...textConditions(columns, text),
+	];
+}
+
 /** Every word must occur in at least one of the text columns, ignoring case. */
 export function textConditions(columns: Column[], text: string): string[] {
+	const textColumns = columns.filter((column) => column.kind === "text");
 	return text
 		.trim()
 		.split(/\s+/)
 		.filter(Boolean)
 		.map((word) => {
 			const needle = quoteText(word.toLowerCase());
-			const matches = columns.map(
+			const matches = textColumns.map(
 				(column) => `contains(lower(${column.expression}), ${needle})`,
 			);
 			return matches.length > 0 ? `(${matches.join(" OR ")})` : "false";

@@ -67,6 +67,17 @@ Routes are behind the `#`, so static web spaces need no special configuration.
 Choices within a facet are combined with OR, different facets with AND.
 The thresholds are at the top of `src/dataset/profile.ts`.
 
+## Export
+
+"Export" writes the selected entries, with all their columns, to a new Parquet file in the order of the
+original. GeoParquet and other metadata are kept, except for the extent of all geometries, which no
+longer applies.
+
+The file is put together in the browser's memory, in a separate worker so that searching goes on. DuckDB
+needs several times the size of the file for that, and fails from about 750 MB on. The limit is therefore
+an estimated 250 MB; see `MAX_EXPORT_SIZE` in `src/dataset/export.ts`. For a remote file, the pieces
+containing the selected entries have to be downloaded, which can be most of it if they are scattered.
+
 ## Gridlook
 
 Web addresses of NetCDF files (`.nc`, `.nc4`, `.cdf`) and Zarr stores (`.zarr`) get a button that opens

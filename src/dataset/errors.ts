@@ -17,5 +17,8 @@ export function explainError(error: unknown): string {
 	if (isDownloadError(error)) {
 		return "Part of the file could not be downloaded. Check your connection, then try again.";
 	}
+	if (/out of memory|allocation failure/i.test(message)) {
+		return "This needs more memory than the browser allows. Narrow down the selection, then try again.";
+	}
 	return message;
 }

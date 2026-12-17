@@ -1,13 +1,15 @@
 <script setup lang="ts">
-import { FolderOpen, Search, SearchX, SlidersHorizontal, TriangleAlert } from "@lucide/vue";
+import { Download, FolderOpen, Search, SearchX, SlidersHorizontal, TriangleAlert } from "@lucide/vue";
 import { computed, onUnmounted, ref, watch } from "vue";
 import type { Dataset } from "../dataset/dataset";
+import { useExport } from "../dataset/useExport";
 import { useFacetedSearch } from "../dataset/useFacetedSearch";
 import { useGridlookLinks } from "../dataset/useGridlookLinks";
 import { useSelection } from "../dataset/useSelection";
 import { formatBytes, formatCount } from "../format";
 import ActiveFilters from "./ActiveFilters.vue";
 import EntryCard from "./EntryCard.vue";
+import ExportPanel from "./ExportPanel.vue";
 import FacetSection from "./FacetSection.vue";
 import PageNavigation from "./PageNavigation.vue";
 import SiteHeader from "./SiteHeader.vue";
@@ -19,6 +21,8 @@ const control = useSelection(props.dataset.columns);
 const { selection } = control;
 const search = useFacetedSearch(props.dataset, selection);
 const links = useGridlookLinks(props.dataset);
+const exporter = useExport(props.dataset);
+const exportShown = ref(false);
 const { pageCount, total, entries, entriesLoading, error, facets } = search;
 
 const TYPING_PAUSE = 350;
@@ -138,12 +142,30 @@ watch(
 				<p class="text-lg font-semibold tabular-nums" aria-live="polite">
 					{{ formatCount(total) }} {{ total === 1 ? "entry" : "entries" }}
 				</p>
-				<SortControl
-					:sorting="selection.sorting"
-					:columns="search.sortColumns"
-					@change="control.select({ sorting: $event })"
-				/>
+				<div class="flex flex-wrap items-center gap-3">
+					<SortControl
+						:sorting="selection.sorting"
+						:columns="search.sortColumns"
+						@change="control.select({ sorting: $event })"
+					/>
+					<button
+						type="button"
+						class="button"
+						:aria-expanded="exportShown"
+						@click="exportShown = !exportShown"
+					>
+						<Download />Export
+					</button>
+				</div>
 			</div>
+			<ExportPanel
+				v-if="exportShown"
+				:dataset="dataset"
+				:selection="selection"
+				:total="total"
+				:loading="entriesLoading"
+				:control="exporter"
+			/>
 			<ActiveFilters
 				:text="selection.text"
 				:filters="selection.filters"

@@ -69,7 +69,6 @@ export function useFacetedSearch(
 	selection: Readonly<Ref<Selection>>,
 ) {
 	const { columns } = dataset;
-	const textColumns = columns.filter((column) => column.kind === "text");
 	const sortColumns = columns.filter((column) => column.kind !== "list");
 	const entryColumns = columns
 		.filter(
@@ -181,7 +180,7 @@ export function useFacetedSearch(
 	 * a temporary table that all further queries use instead of the file.
 	 */
 	async function loadTextMatches() {
-		const conditions = textConditions(textColumns, selection.value.text);
+		const conditions = textConditions(columns, selection.value.text);
 		if (conditions.length > 0) {
 			const roots = new Set(columns.map((column) => column.path[0] ?? ""));
 			const names = [...roots].map(quoteIdentifier);
