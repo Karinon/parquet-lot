@@ -54,6 +54,10 @@ export interface Facet {
 export interface Entry {
 	rowNumber: number;
 	title: Value;
+	/** Bytes of all files of the entry, if the file has a size column. */
+	size: number | null;
+	/** Persistent identifier, if the file has a PID column. */
+	pid: string | null;
 	/** Including empty ones. Choices come as text, exactly as in their facet. */
 	fields: { column: Column; value: Value }[];
 }
@@ -72,14 +76,19 @@ export function useFacetedSearch(
 ) {
 	const { columns } = dataset;
 	const sortColumns = columns.filter((column) => column.kind !== "list");
+	const { titleColumn, sizeColumn, pidColumn } = dataset;
+	// Size and PID are shown as badges instead.
 	const entryColumns = columns
 		.filter(
 			(column) =>
-				column !== dataset.titleColumn && dataset.facets.includes(column),
+				![titleColumn, sizeColumn, pidColumn].includes(column) &&
+				dataset.facets.includes(column),
 		)
 		.slice(0, MAX_ENTRY_FIELDS);
 
 	const total = ref(dataset.rowCount);
+	/** Sum of the size column over the selected entries, if there is one. */
+	const volume = ref<number | null>(null);
 	const entries = shallowRef<Entry[]>([]);
 	/** The last entry of the page before. */
 	const entryBefore = shallowRef<Entry>();
@@ -203,11 +212,17 @@ export function useFacetedSearch(
 		const where = whereClause(
 			filterConditions(columns, selection.value.filters),
 		);
+		const sum = sizeColumn ? `sum(${sizeColumn.expression})::DOUBLE` : "NULL";
 		const table = await dataset.query(
-			`SELECT count(*) AS total FROM ${currentSource()} ${where}`,
+			`SELECT count(*) AS total, ${sum} AS volume FROM ${currentSource()} ${where}`,
 		);
+		const row = table.get(0);
 		return () => {
-			total.value = Number(table.get(0)?.total ?? 0);
+			total.value = Number(row?.total ?? 0);
+			volume.value =
+				row?.volume === null || row?.volume === undefined
+					? null
+					: Number(row.volume);
 		};
 	}
 
@@ -225,9 +240,11 @@ export function useFacetedSearch(
 			({ expression, range, kind }, index) =>
 				`${expression}${range ? "" : kind === "list" ? "::VARCHAR[]" : "::VARCHAR"} AS field_${index}`,
 		);
-		const title = dataset.titleColumn?.expression ?? "NULL";
+		const title = titleColumn?.expression ?? "NULL";
+		const size = sizeColumn ? `${sizeColumn.expression}::DOUBLE` : "NULL";
+		const pid = pidColumn ? `${pidColumn.expression}::VARCHAR` : "NULL";
 		const table = await dataset.query(
-			`SELECT ${["file_row_number AS entry_row", `${title} AS entry_title`, ...fields].join(", ")}
+			`SELECT ${["file_row_number AS entry_row", `${title} AS entry_title`, `${size} AS entry_size`, `${pid} AS entry_pid`, ...fields].join(", ")}
 			FROM ${currentSource()} ${where} ${order}
 			LIMIT ${PAGE_SIZE + before} OFFSET ${(page - 1) * PAGE_SIZE - before}`,
 		);
@@ -242,6 +259,8 @@ export function useFacetedSearch(
 			return {
 				rowNumber: Number(row.entry_row),
 				title: read("entry_title"),
+				size: row.entry_size === null ? null : Number(row.entry_size),
+				pid: row.entry_pid === null ? null : String(row.entry_pid),
 				fields: entryColumns.map((column, index) => ({
 					column,
 					value: read(`field_${index}`),
@@ -363,6 +382,7 @@ export function useFacetedSearch(
 		sortColumns,
 		pageCount,
 		total,
+		volume,
 		entries,
 		entryBefore,
 		entriesLoading,

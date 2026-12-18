@@ -73,6 +73,10 @@
 	}
 }
 
+@utility badge-link {
+	@apply inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs leading-5 font-medium text-accent hover:border-accent hover:bg-hover;
+}
+
 @utility button-primary {
 	@apply inline-flex items-center justify-center gap-2 rounded-md bg-accent px-4 py-2 text-sm font-medium text-on-accent hover:opacity-90 disabled:opacity-40;
 

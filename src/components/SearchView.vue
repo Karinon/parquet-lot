@@ -1,16 +1,20 @@
 <script setup lang="ts">
-import { Download, FolderOpen, Search, SearchX, SlidersHorizontal, TriangleAlert } from "@lucide/vue";
-import { computed, onUnmounted, ref, watch } from "vue";
+import { CodeXml, Download, FolderOpen, Search, SearchX, SlidersHorizontal, TriangleAlert } from "@lucide/vue";
+import { computed, onUnmounted, ref, shallowRef, watch } from "vue";
+import { useRoute } from "vue-router";
+import { type CatalogDataset, findCatalogDataset } from "../catalog";
 import type { Dataset } from "../dataset/dataset";
 import { useExport } from "../dataset/useExport";
 import { useFacetedSearch } from "../dataset/useFacetedSearch";
-import { useGridlookLinks } from "../dataset/useGridlookLinks";
+import { useFileLinks } from "../dataset/useFileLinks";
+import { useFileLists } from "../dataset/useFileLists";
 import { useSelection } from "../dataset/useSelection";
 import { formatBytes, formatCount } from "../format";
 import ActiveFilters from "./ActiveFilters.vue";
 import EntryCard from "./EntryCard.vue";
 import ExportPanel from "./ExportPanel.vue";
 import FacetSection from "./FacetSection.vue";
+import IntakeEsmSnippet from "./IntakeEsmSnippet.vue";
 import PageNavigation from "./PageNavigation.vue";
 import SiteHeader from "./SiteHeader.vue";
 import SortControl from "./SortControl.vue";
@@ -20,11 +24,33 @@ const props = defineProps<{ dataset: Dataset }>();
 const control = useSelection(props.dataset.columns);
 const { selection } = control;
 const search = useFacetedSearch(props.dataset, selection);
-const links = useGridlookLinks(props.dataset);
+const links = useFileLinks(props.dataset);
 const exporter = useExport(props.dataset);
+const fileLists = useFileLists(props.dataset);
 const exportShown = ref(false);
-const { pageCount, total, entries, entryBefore, entriesLoading, error, facets } =
-	search;
+const pythonShown = ref(false);
+
+/** Files from the catalog can be opened with its intake-esm description. */
+const catalogDataset = shallowRef<CatalogDataset>();
+const sourceUrl = useRoute().query.url;
+if (typeof sourceUrl === "string") {
+	findCatalogDataset(sourceUrl).then(
+		(found) => {
+			catalogDataset.value = found;
+		},
+		() => {},
+	);
+}
+const {
+	pageCount,
+	total,
+	volume,
+	entries,
+	entryBefore,
+	entriesLoading,
+	error,
+	facets,
+} = search;
 
 const TYPING_PAUSE = 350;
 /** Searching a remote file starts on request if it loads more than this. */
@@ -62,6 +88,13 @@ function toggleChanges() {
 }
 
 onUnmounted(() => clearTimeout(typingTimer));
+
+// The outcome of collecting a list belongs to the selection it was made for.
+watch(selection, () => {
+	if (["done", "failed"].includes(fileLists.state.value.kind)) {
+		fileLists.cancel();
+	}
+});
 
 // Reflect changes from elsewhere, such as "Clear all" or going back.
 watch(
@@ -148,6 +181,12 @@ watch(
 			<div class="flex flex-wrap items-center justify-between gap-3">
 				<p class="text-lg font-semibold tabular-nums" aria-live="polite">
 					{{ formatCount(total) }} {{ total === 1 ? "entry" : "entries" }}
+					<span
+						v-if="volume !== null"
+						class="font-normal text-muted"
+						title="Size of all their files"
+						>· {{ formatBytes(volume) }}</span
+					>
 				</p>
 				<div class="flex flex-wrap items-center gap-3">
 					<label class="flex cursor-pointer items-center gap-2 text-sm">
@@ -165,6 +204,16 @@ watch(
 						@change="control.select({ sorting: $event })"
 					/>
 					<button
+						v-if="catalogDataset?.intakeEsm"
+						type="button"
+						class="button"
+						title="Python code that opens the selected files with intake-esm"
+						:aria-expanded="pythonShown"
+						@click="pythonShown = !pythonShown"
+					>
+						<CodeXml />Python
+					</button>
+					<button
 						type="button"
 						class="button"
 						:aria-expanded="exportShown"
@@ -174,6 +223,12 @@ watch(
 					</button>
 				</div>
 			</div>
+			<IntakeEsmSnippet
+				v-if="pythonShown && catalogDataset"
+				:project="catalogDataset.id"
+				:selection="selection"
+				:columns="dataset.columns"
+			/>
 			<ExportPanel
 				v-if="exportShown"
 				:dataset="dataset"
@@ -181,6 +236,8 @@ watch(
 				:total="total"
 				:loading="entriesLoading"
 				:control="exporter"
+				:volume="volume"
+				:lists="fileLists"
 			/>
 			<ActiveFilters
 				:text="selection.text"

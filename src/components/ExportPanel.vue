@@ -6,7 +6,9 @@ import type { Dataset } from "../dataset/dataset";
 import { estimateExportSize, MAX_EXPORT_SIZE } from "../dataset/export";
 import type { Selection } from "../dataset/selection";
 import type { ExportControl } from "../dataset/useExport";
+import type { FileListControl } from "../dataset/useFileLists";
 import { formatBytes, formatCount } from "../format";
+import FileListsSection from "./FileListsSection.vue";
 
 const props = defineProps<{
 	dataset: Dataset;
@@ -16,6 +18,9 @@ const props = defineProps<{
 	/** Whether the selection is still being applied. */
 	loading: boolean;
 	control: ExportControl;
+	/** Bytes of all files of the selected entries, if known. */
+	volume: number | null;
+	lists: FileListControl;
 }>();
 
 const { query } = useRoute();
@@ -120,5 +125,12 @@ function describeEntries(count: number): string {
 				<span class="min-w-0 break-words">{{ state.message }}</span>
 			</p>
 		</template>
+		<FileListsSection
+			:dataset="dataset"
+			:selection="selection"
+			:total="total"
+			:volume="volume"
+			:control="lists"
+		/>
 	</section>
 </template>

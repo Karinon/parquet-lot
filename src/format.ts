@@ -3,7 +3,7 @@ export function formatCount(count: number): string {
 }
 
 export function formatBytes(bytes: number): string {
-	const units = ["bytes", "kB", "MB", "GB"];
+	const units = ["bytes", "kB", "MB", "GB", "TB", "PB"];
 	let value = bytes;
 	let unit = 0;
 	while (value >= 1000 && unit < units.length - 1) {

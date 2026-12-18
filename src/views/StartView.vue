@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRight, FileUp } from "@lucide/vue";
+import { ArrowRight, CodeXml, FileUp } from "@lucide/vue";
 import { ref } from "vue";
 import { useRouter } from "vue-router";
 import AppLogo from "../components/AppLogo.vue";
@@ -9,6 +9,8 @@ import { openLocalFile } from "../localFiles";
 import { browseUrl } from "../locations";
 
 const router = useRouter();
+
+const SOURCE_CODE_URL = "https://github.com/Karinon/parquet-lot";
 const url = ref("");
 </script>
 
@@ -49,5 +51,15 @@ const url = ref("");
 				</div>
 			</form>
 		</section>
+		<footer class="flex justify-center text-sm text-muted">
+			<a
+				:href="SOURCE_CODE_URL"
+				target="_blank"
+				rel="noreferrer"
+				class="inline-flex items-center gap-1.5 hover:text-accent hover:underline"
+			>
+				<CodeXml class="size-4" />Source code on GitHub
+			</a>
+		</footer>
 	</main>
 </template>

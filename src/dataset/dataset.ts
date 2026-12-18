@@ -10,6 +10,8 @@ import {
 	type Column,
 	containsText,
 	findColumns,
+	findPidColumn,
+	findSizeColumn,
 	findTitleColumn,
 } from "./columns";
 import { explainError, isDownloadError } from "./errors";
@@ -32,7 +34,9 @@ export interface Dataset extends Description {
 	/** Reads all columns of a row, also while another query is running. */
 	readEntry(rowNumber: number): Promise<{ [column: string]: Value }>;
 	/** Reads the `linkColumns` of some rows, by row number. */
-	readLinkColumns(rowNumbers: number[]): Promise<Map<number, Value>>;
+	readLinkColumns(
+		rowNumbers: number[],
+	): Promise<Map<number, { [column: string]: Value }>>;
 	close(): Promise<void>;
 }
 
@@ -44,10 +48,16 @@ interface Description {
 	columns: Column[];
 	facets: Column[];
 	titleColumn: Column | undefined;
+	/** Bytes of all files of an entry, shown as a badge. */
+	sizeColumn: Column | undefined;
+	/** Persistent identifier of an entry, shown as a link to its resolver. */
+	pidColumn: Column | undefined;
 	/** SQL select list for showing all columns of an entry. */
 	entryColumns: string;
 	/** Names of the columns that may contain web addresses. */
 	linkColumns: string[];
+	/** Names of the columns that may contain `file://` addresses. */
+	pathColumns: string[];
 }
 
 interface GeoMetadata {
@@ -59,6 +69,9 @@ interface GeoMetadata {
 }
 
 const GEOMETRY_PREVIEW_LENGTH = 1000;
+
+/** Columns that only describe the file format; shown in the details only. */
+const IGNORED_COLUMNS = ["stac_extensions"];
 
 let fileCounter = 0;
 
@@ -195,17 +208,19 @@ async function describe(
 	const { schema } = await query(`SELECT ${others} FROM ${source} LIMIT 0`);
 	const ignored = new Set([
 		"file_row_number",
+		...IGNORED_COLUMNS,
 		...geometries,
 		...Object.keys(geo?.columns ?? {}),
 		...boundingBoxColumns(geo),
 	]);
-	const linkColumns = await findLinkColumns(
-		query,
-		file,
-		schema.fields
-			.filter((field) => !ignored.has(field.name) && containsText(field))
-			.map((field) => field.name),
-	);
+	const textColumns = schema.fields
+		.filter((field) => !ignored.has(field.name) && containsText(field))
+		.map((field) => field.name);
+	const linkColumns = await findLinkColumns(query, file, textColumns);
+	const pathColumns = await findLinkColumns(query, file, textColumns, [
+		"file:",
+		"file:~",
+	]);
 	const simpleColumns = findColumns(schema, ignored);
 	const profiled = await profileColumns(query, file, source, simpleColumns);
 	const columns = profiled.filter((column) => column.varies);
@@ -220,8 +235,11 @@ async function describe(
 			...columns.filter((column) => column.range),
 		],
 		titleColumn: findTitleColumn(columns),
+		sizeColumn: findSizeColumn(profiled),
+		pidColumn: findPidColumn(profiled),
 		entryColumns: selectEntryColumns(geometries),
 		linkColumns,
+		pathColumns,
 	};
 }
 

@@ -1,7 +1,11 @@
 /** STAC catalog whose children are offered on the start screen. */
-const CATALOG_URL = "https://s3.dkrz.cloud/bm1344/catalogs/catalog.json";
+export const CATALOG_URL = "https://s3.dkrz.cloud/bm1344/catalogs/catalog.json";
 /** Title of the asset that holds a child's GeoParquet file. */
 const ASSET_TITLE = "stac-geoparquet items";
+/** Key of the asset that holds a child's intake-esm catalog. */
+export const INTAKE_ESM_ASSET = "intake-esm";
+/** Key of the asset that holds a child's intake-esm table, one row per file. */
+export const INTAKE_ESM_TABLE_ASSET = "intake-esm-parquet";
 
 export interface Catalog {
 	title: string;
@@ -9,8 +13,12 @@ export interface Catalog {
 }
 
 export interface CatalogDataset {
+	/** ID of the child that offers the dataset. */
+	id: string;
 	title: string;
 	url: string;
+	/** Whether the child also offers an intake-esm catalog and table. */
+	intakeEsm: boolean;
 }
 
 /** The parts of STAC catalogs and collections that are used here. */
@@ -30,6 +38,14 @@ export function getCatalog(): Promise<Catalog> {
 		throw error;
 	});
 	return catalog;
+}
+
+/** The dataset of the catalog at a web address, if there is one. */
+export async function findCatalogDataset(
+	url: string,
+): Promise<CatalogDataset | undefined> {
+	const { datasets } = await getCatalog();
+	return datasets.find((dataset) => dataset.url === url);
 }
 
 async function loadCatalog(): Promise<Catalog> {
@@ -52,8 +68,12 @@ async function loadDatasets(url: string): Promise<CatalogDataset[]> {
 	return Object.values(child.assets ?? {})
 		.filter((asset) => asset.title === ASSET_TITLE)
 		.map((asset) => ({
+			id: child.id,
 			title: child.title ?? child.id,
 			url: new URL(asset.href, url).href,
+			intakeEsm: [INTAKE_ESM_ASSET, INTAKE_ESM_TABLE_ASSET].every(
+				(key) => key in (child.assets ?? {}),
+			),
 		}));
 }
 

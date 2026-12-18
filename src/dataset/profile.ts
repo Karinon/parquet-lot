@@ -1,5 +1,6 @@
 import type { Table } from "apache-arrow";
 import type { Column, SchemaColumn } from "./columns";
+import { quoteText } from "./sql";
 
 /** Whole numbers spanning at most this many values are offered as choices. */
 const MAX_INTEGER_CHOICES = 12;
@@ -98,11 +99,14 @@ export async function findLinkColumns(
 	query: (sql: string) => Promise<Table>,
 	file: string,
 	names: string[],
+	/** Range of texts the links start with, such as "http:" to "https:~". */
+	scheme: [string, string] = ["http:", "https:~"],
 ): Promise<string[]> {
+	const [first, last] = scheme.map(quoteText);
 	const table = await query(
 		`SELECT DISTINCT path_in_schema AS path FROM parquet_metadata(${file})
-		WHERE coalesce(stats_min_value, stats_min, '') <= 'https:~'
-			AND coalesce(stats_max_value, stats_max, '~') >= 'http:'`,
+		WHERE coalesce(stats_min_value, stats_min, '') <= ${last}
+			AND coalesce(stats_max_value, stats_max, '~') >= ${first}`,
 	);
 	const paths = table.toArray().map((row) => String(row.path));
 	return names.filter((name) =>

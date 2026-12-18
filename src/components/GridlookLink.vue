@@ -22,7 +22,7 @@ const description = computed(() =>
 		rel="noreferrer"
 		:title="description"
 		:aria-label="description"
-		class="inline-flex max-w-full items-center gap-1 rounded-md border border-line bg-surface px-2 text-xs leading-5 font-medium text-accent hover:border-accent hover:bg-hover"
+		class="badge-link"
 	>
 		<Earth class="size-3.5 shrink-0" />
 		<span class="min-w-0" :class="name ? 'break-all' : 'whitespace-nowrap'">{{
