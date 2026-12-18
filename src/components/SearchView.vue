@@ -206,7 +206,7 @@ watch(
 					<button
 						v-if="catalogDataset?.intakeEsm"
 						type="button"
-						class="button"
+						class="button aria-expanded:border-accent aria-expanded:bg-accent aria-expanded:text-on-accent aria-expanded:hover:bg-accent aria-expanded:hover:opacity-90"
 						title="Python code that opens the selected files with intake-esm"
 						:aria-expanded="pythonShown"
 						@click="pythonShown = !pythonShown"

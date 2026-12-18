@@ -58,6 +58,11 @@ col = intake.open_esm_datastore(
         df=duckdb_subset.df(),
     )
 )
+
+ds = col.to_dataset_dict(
+    xarray_combine_by_coords_kwargs=dict(compat="override", coords="minimal"),
+    xarray_open_kwargs=dict(engine="netcdf4"),    #h5netcdf
+)
 `;
 });
 
