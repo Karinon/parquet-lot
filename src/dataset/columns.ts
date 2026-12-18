@@ -86,3 +86,21 @@ export function findTitleColumn(columns: Column[]): Column | undefined {
 	}
 	return text.find((column) => column.identifier) ?? text[0];
 }
+
+/** A top-level column `size` with numbers, as written by STAC tools. */
+export function findSizeColumn(columns: Column[]): Column | undefined {
+	return columns.find(
+		({ path, kind }) =>
+			path.length === 1 &&
+			path[0]?.toLowerCase() === "size" &&
+			(kind === "integer" || kind === "number"),
+	);
+}
+
+/** A top-level text column `pid` with persistent identifiers. */
+export function findPidColumn(columns: Column[]): Column | undefined {
+	return columns.find(
+		({ path, kind }) =>
+			path.length === 1 && path[0]?.toLowerCase() === "pid" && kind === "text",
+	);
+}

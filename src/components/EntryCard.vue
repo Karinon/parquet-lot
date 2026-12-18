@@ -4,11 +4,12 @@ import { computed, ref, shallowRef } from "vue";
 import type { Dataset } from "../dataset/dataset";
 import { explainError } from "../dataset/errors";
 import type { Entry } from "../dataset/useFacetedSearch";
-import type { GridlookLinks } from "../dataset/useGridlookLinks";
+import type { FileLinks } from "../dataset/useFileLinks";
 import type { SelectionControl } from "../dataset/useSelection";
 import { formatValue, type Value } from "../dataset/values";
 import { formatCount } from "../format";
 import { findTextChanges, type TextPart } from "../textChanges";
+import EntryBadges from "./EntryBadges.vue";
 import EntryLinks from "./EntryLinks.vue";
 import FieldValue from "./FieldValue.vue";
 import ValueTree from "./ValueTree.vue";
@@ -17,7 +18,7 @@ const props = defineProps<{
 	entry: Entry;
 	dataset: Dataset;
 	control: SelectionControl;
-	links: GridlookLinks;
+	links: FileLinks;
 	/** Entry to compare with; what differs from it is highlighted. */
 	previous?: Entry;
 }>();
@@ -80,6 +81,11 @@ async function toggle() {
 				{{ open ? "Hide details" : "Details" }}<ChevronDown class="size-4 transition-transform" :class="{ 'rotate-180': open }" />
 			</button>
 		</div>
+		<EntryBadges
+			:entry="entry"
+			:links="links"
+			:name="title.map((part) => part.text).join('')"
+		/>
 		<dl
 			class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-5 gap-y-2 text-sm"
 		>
